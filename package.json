@@ -1,0 +1,28 @@
+{
+  "name": "combust",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env --watch server/index.ts",
+    "start": "node --env-file-if-exists=.env server/index.ts",
+    "doctor": "node --env-file-if-exists=.env server/doctor.ts",
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@pump-fun/pump-sdk": "4.3.1",
+    "@solana/spl-token": "0.4.15",
+    "@solana/web3.js": "1.99.0",
+    "bn.js": "^5.2.5",
+    "bs58": "6.0.0",
+    "impit": "0.14.9"
+  },
+  "devDependencies": {
+    "@types/bn.js": "^5.2.0",
+    "@types/node": "^26.6.10",
+    "typescript": "^5.9.3"
+  }
+}
