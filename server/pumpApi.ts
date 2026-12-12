@@ -256,20 +256,23 @@ export class LiveSource implements Source {
       }
       throw new ReadError(name, res.status, head, via, reason);
     };
-    if (res.status === 429 || res.status === 503) {
+    // A page where JSON should be is a bot check ("Just a moment..."), whatever status it carries: this address
+    // is being turned away. gmgn sends it as a 429, which must not be read as "wait five seconds and ask again".
+    const challenged = !res.ok && res.status !== 404 && body === null;
+    if ((res.status === 429 || res.status === 503) && !challenged) {
       const s = Number(res.headers.get('retry-after')) || Number(res.headers.get('x-ratelimit-reset')) || 5;
       l.hold(s * 1000);
       fail(`asked to wait ${s}s`);
     }
     if (!res.ok && res.status !== 404) {
-      // "Client not allowed": start a new connection after a pause that grows while it keeps happening
-      // (5s, 10s, ... up to a minute), and go back to normal after any success.
-      if (res.status === 403) {
+      // "Client not allowed", or a challenge page: start a new connection after a pause that grows while it keeps
+      // happening (5s, 10s, ... up to a minute), and go back to normal after any success.
+      if (res.status === 403 || challenged) {
         this.refused[via] = Math.min(this.refused[via] + 1, 12);
         this.http[via] = client(via);
         l.hold(this.refused[via] * 5_000);
       }
-      fail(text(body?.message, 80) || (body ? 'refused' : 'not JSON (a challenge page?)'));
+      fail(challenged ? 'a bot-check page: this address is being turned away' : text(body?.message, 80) || 'refused');
     }
     if (res.ok && body === null) fail('not JSON (a challenge page?)');
     this.refused[via] = 0;
