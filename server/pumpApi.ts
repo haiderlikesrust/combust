@@ -3,9 +3,10 @@
 // 1. pump.fun's mint-positions feed is the main source: every current holder's callout on the coin with its latest
 //    updates and the author's profile. pump.fun gives a wallet one callout per coin; calling the coin out again
 //    means posting an update on it, so every update is its own event here.
-// 2. gmgn's callout list is the backup, read only while the feed refuses us. It lists every callout and every
-//    repeat callout on the coin as its own item, from holders or not, without the author's pump.fun account. So
-//    the engine reads from the chain whether the wallet holds the coin, and the cooldown is per wallet.
+// 2. gmgn's callout list is the backup, read only while the feed refuses us. It lists each callout on the coin
+//    once, from holders or not, without its updates and without the author's pump.fun account. So while it is
+//    the source, only a wallet's first callout is seen, the engine reads from the chain whether the wallet holds
+//    the coin, and the cooldown is per wallet.
 //
 // None of this is a documented public API: it is what pump.fun's and gmgn's own sites call, and it can change
 // without notice. Both sites only answer browser-like clients, so requests carry Chrome's TLS fingerprint (impit),
@@ -113,8 +114,8 @@ export function parsePosition(p: any, coinMint: string): Callout[] {
 }
 
 /**
- * One item from gmgn's list, as an event. gmgn lists a callout and each repeat of it as separate items with ids
- * of their own, and does not say which is which, so each is simply a callout. It carries no pump.fun account, so
+ * One item from gmgn's list, as an event. gmgn lists a callout once and never its updates; a wallet shows up
+ * again only with a new callout of its own (after selling out and buying back). It carries no pump.fun account, so
  * `userId` is the wallet, and `holder` is false: the engine reads the balance from the chain.
  */
 export function parseListed(it: any, coinMint: string): Callout | null {

@@ -207,6 +207,7 @@ function draw() {
   if (!s.health.feed.ok) { note = 'pump.fun is not letting its callouts be read right now, so new callouts are not being counted and nothing is being burned.'; warn = true; }
   else if (!s.health.chain.ok && s.mode !== 'demo') { note = `The pool cannot be read right now: ${s.health.chain.note}`; warn = true; }
   else if (s.mode === 'demo') note = 'Demo. No coin is connected yet, so the callers, the pool and the burns on this page are invented.';
+  else if (s.reading === 'backup') note = 'pump.fun has closed its own callout feed to readers for now, so only each holder\'s first callout on the coin is seen. Calling it out again will count once the feed reopens.';
   else if (s.mode === 'dry-run') note = 'Dry run. These are the real callouts and the real pool; every burn is worked out and shown, and nothing is bought or burned yet.';
   banner.hidden = !note;
   banner.textContent = note;
@@ -219,7 +220,7 @@ function draw() {
   if (s.pool) {
     animatePool(s.pool.usd ?? s.pool.sol);
     document.querySelector('.pool .cur').textContent = s.pool.usd == null ? '◎' : '$';
-    sub.replaceChildren(h('b', { text: sol(s.pool.sol) }), ` · ${sol(s.pool.waitingSol)} waiting on pump.fun · ${sol(s.pool.walletSol)} claimed`);
+    sub.replaceChildren(h('b', { text: sol(s.pool.sol) }), ` · ${sol(s.pool.waitingSol)} waiting on pump.fun · ${sol(s.pool.walletSol)} claimed${s.pool.heldBackSol > 0 ? ` · ${sol(s.pool.heldBackSol)} of it kept back for network fees` : ''}`);
   } else sub.textContent = s.wallet ? 'Reading the pool…' : 'No fee wallet set yet.';
   $('next').textContent = s.next ? usd(s.next.usd) ?? sol(s.next.sol) : '—';
   $('next-note').textContent = s.next && s.next.usd != null ? `${sol(s.next.sol)}, bought back and burned` : 'bought back and burned';

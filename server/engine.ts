@@ -58,9 +58,14 @@ export class Engine {
   }
   private now(): number { return (this.o.now ?? Date.now)(); }
 
-  /** The pool, from one read of the chain: fees waiting on pump.fun plus the wallet's SOL above its reserve. */
+  /**
+   * The pool, from one read of the chain: fees waiting on pump.fun plus the wallet's SOL, less the reserve the
+   * wallet keeps for network fees. A wallet holding less than its reserve is topped up from the fees first, so
+   * that part of them is not pool.
+   */
   poolOf(r: { unclaimed: bigint; wallet: bigint }): bigint {
-    return r.unclaimed + (r.wallet > this.reserve ? r.wallet - this.reserve : 0n);
+    const total = r.unclaimed + r.wallet;
+    return total > this.reserve ? total - this.reserve : 0n;
   }
   /** What one strike spends from a pool of this size. */
   slice(pool: bigint): bigint {
@@ -320,7 +325,11 @@ export class Engine {
       pool: pool === null || !this.poolRead ? null : {
         sol: sol(pool), usd: usd(pool), waitingSol: sol(this.poolRead.unclaimed),
         walletSol: sol(this.poolRead.wallet > this.reserve ? this.poolRead.wallet - this.reserve : 0n), at: this.poolRead.at,
+        // How much of the waiting fees goes to refill the wallet's reserve before anything can be spent.
+        heldBackSol: sol(this.poolRead.wallet < this.reserve ? (this.reserve - this.poolRead.wallet < this.poolRead.unclaimed ? this.reserve - this.poolRead.wallet : this.poolRead.unclaimed) : 0n),
       },
+      // 'feed': pump.fun's own feed, with repeat callouts. 'backup': gmgn, which lists each wallet's first callout only.
+      reading: source.health.note.startsWith('live through gmgn') ? 'backup' as const : 'feed' as const,
       next: next === null ? null : { sol: sol(next), usd: usd(next), enough: next >= this.minBuy },
       hotUntil: this.hotUntil(),
       // Who struck in the last CALLER_COOLDOWN_SECONDS, and when a callout of theirs can strike again.

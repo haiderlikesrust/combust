@@ -482,3 +482,25 @@ test('a repeat callout the feed listed is not counted again when the backup list
   assert.equal(await engine.poll(), 0);
   assert.equal(store.counts().callouts, 1);
 });
+
+test('a wallet under its fee reserve is topped up from the fees first, and that part is not pool', async () => {
+  const { chain, engine, post, settle, store, reason } = setup();
+  chain.sol = SOL(0.0007); // nearly empty, far under the 0.02 reserve
+  chain.waiting = SOL(0.0259);
+  assert.equal(engine.poolOf({ unclaimed: chain.waiting, wallet: chain.sol }), SOL(0.0066), 'what is left once the reserve is refilled');
+  await engine.refresh();
+  const v = engine.view();
+  assert.equal(v.pool?.sol, 0.0066);
+  assert.equal(v.pool?.heldBackSol, 0.0193);
+  assert.equal(v.next?.enough, false, '5% of 0.0066 SOL is under the smallest buyback');
+  const c = callout({ at: T0 });
+  assert.equal(await post(c), 0);
+  assert.equal(reason(c), 'pool-low');
+  // With enough waiting, the strike spends 5% of what is left after the reserve, and the reserve stays whole.
+  chain.waiting = SOL(1.0193);
+  await engine.refresh();
+  assert.equal(await post(callout({ at: T0 + 30_000 })), 1);
+  await settle();
+  assert.equal(store.recentStrikes(1)[0]!.sol_in, String(SOL(0.05)));
+  assert.equal(chain.sol, SOL(0.02) + SOL(0.95));
+});

@@ -92,9 +92,10 @@ the same data folder by mistake cannot both strike: one holds a lock, the other 
   SOL and Loop refuses them.
 * **Callouts are read from pump.fun's own site API**, not a documented public one, and it can change without
   notice. It did on 2026-12-08: the holder feed began answering `403 Client not allowed`. Loop then falls back to
-  gmgn's list, which carries every callout and every repeat callout on the coin, and reads from the chain whether
-  the caller holds the coin. In that mode the cooldown is per wallet (gmgn does not carry the pump.fun account),
-  and pump.fun's low-quality and dev flags are not available.
+  gmgn's list and reads from the chain whether the caller holds the coin. gmgn lists a wallet's callout on the
+  coin once: calling it out again, as an update, is not seen there, so in that mode only a holder's first callout
+  burns. The cooldown is per wallet (gmgn does not carry the pump.fun account), and pump.fun's low-quality and
+  dev flags are not available. The site says so in a line under the header while it lasts.
 * **Servers are refused more than home connections.** Both sites turn many datacenter addresses away. Set
   `PROXY_URL` to a residential proxy and those two reads go through it. `npm run check:callouts` shows what each
   source answers and which way the request went. When nothing answers, the site says callouts are not being
