@@ -18,7 +18,7 @@ const uuid = () => {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 };
 
-export const DEMO_MINT = 'LoopDemoCoin1111111111111111111111111111pump';
+export const DEMO_MINT = 'ScorchDemoCoin11111111111111111111111111pump';
 const SOL_USD = 100;
 const DECIMALS = 6;
 /** Coins one SOL buys in the demo: a $420k coin at $100 a SOL. */
@@ -71,7 +71,7 @@ export class DemoSource implements Source {
     return this.posts;
   }
   async coin(): Promise<CoinInfo> {
-    return { name: 'Loop', symbol: 'LOOP', image: null, marketCapUsd: 420_000 + Math.sin(Date.now() / 60_000) * 9_000, graduated: false };
+    return { name: 'Scorch', symbol: 'SCORCH', image: null, marketCapUsd: 420_000 + Math.sin(Date.now() / 60_000) * 9_000, graduated: false };
   }
   async solUsd() { return SOL_USD; }
 }

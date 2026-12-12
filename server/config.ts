@@ -1,6 +1,6 @@
 // Every tunable lives here. Values come from .env; nothing secret is ever sent to the browser.
 //
-// Loop watches one pump.fun coin. Every callout on it is a strike: 5% of the creator fee pool buys the coin back
+// Scorch watches one pump.fun coin. Every callout on it is a strike: 5% of the creator fee pool buys the coin back
 // and burns it. The caller then cools down for two minutes before a callout of theirs can strike again.
 const env = process.env;
 
@@ -45,7 +45,7 @@ export const cooldownLine = [
 const dataDir = str('DATA_DIR', 'data').replace(/[\\/]+$/, '') || '.';
 
 export const config = {
-  siteName: str('SITE_NAME', 'Loop'),
+  siteName: str('SITE_NAME', 'Scorch'),
   /** The site's own X account; empty hides the link. */
   xUrl: str('X_URL'),
   port: num('PORT', 8790),

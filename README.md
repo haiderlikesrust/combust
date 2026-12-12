@@ -1,10 +1,10 @@
-# Loop
+# Scorch
 
 **The Infinite Callout Flywheel. Every callout burns 5% of the pool.**
 
 In the code, the ledger and this page, one callout's buyback and burn is called a *strike*; the site calls it a burn.
 
-Loop watches one pump.fun coin. When a holder calls the coin out on pump.fun, Loop takes 5% of whatever is in
+Scorch watches one pump.fun coin. When a holder calls the coin out on pump.fun, Scorch takes 5% of whatever is in
 the coin's creator fee pool, buys the coin with it and burns what it bought. With $1,000 in the pool, a callout buys
 back and burns $50. That caller then cools down for two minutes before a callout of theirs can strike again;
 everyone else can strike right away.
@@ -52,7 +52,7 @@ take the site down: the new version starts and serves before the old one stops, 
 | **Cooldown** | Per caller: `CALLER_COOLDOWN_SECONDS` (120) for the same wallet or pump.fun account, counted from when their striking callout was posted. A callout of theirs posted inside it is recorded as missed and is not queued for later. Other callers are not held back. |
 | **Back to back** | Strikes from different callers are worked one after another, each taking 5% of what the pool holds when its turn comes. A person with several pump.fun accounts that each hold the coin can strike once per account; `MIN_FOLLOWERS` narrows who counts. |
 | **Everyone waits** | Off by default. `COOLDOWN_SECONDS` (0) set to, say, 120 allows one strike every two minutes no matter who calls; callouts posted inside it do not count. |
-| **Never counts** | Callouts from wallets that do not hold the coin; callouts posted before Loop was first started; callouts first seen more than `MAX_CALLOUT_AGE_SECONDS` (5 minutes) after they were posted; callouts pump.fun flags as low quality; wallets in `EXCLUDE_WALLETS`; callers under `MIN_FOLLOWERS` (0, off). |
+| **Never counts** | Callouts from wallets that do not hold the coin; callouts posted before Scorch was first started; callouts first seen more than `MAX_CALLOUT_AGE_SECONDS` (5 minutes) after they were posted; callouts pump.fun flags as low quality; wallets in `EXCLUDE_WALLETS`; callers under `MIN_FOLLOWERS` (0, off). |
 | **Too small** | While 5% of the pool is under `MIN_BUY_SOL` (0.005), callouts do not strike and the caller's cooldown does not start. |
 
 Every setting is in [.env.example](.env.example).
@@ -70,7 +70,7 @@ Two things follow:
   you want left alone. `npm run doctor` prints exactly how much of the wallet counts.
 * **Use a wallet that created only this coin.** Without a fee-sharing setup, pump.fun keeps a creator's fees in one
   vault for every coin that wallet created, so another coin's fees would be burned here too. A coin with
-  fee sharing set up on pump.fun has a vault of its own; Loop then claims the share that belongs to this wallet.
+  fee sharing set up on pump.fun has a vault of its own; Scorch then claims the share that belongs to this wallet.
 
 ## A strike, step by step
 
@@ -89,9 +89,9 @@ the same data folder by mistake cannot both strike: one holds a lock, the other 
 ## What it does not do
 
 * **SOL-paired coins only.** pump.fun also lists coins paired with USDC and with other coins; their fees are not in
-  SOL and Loop refuses them.
+  SOL and Scorch refuses them.
 * **Callouts are read from pump.fun's own site API**, not a documented public one, and it can change without
-  notice. It did on 2026-12-08: the holder feed began answering `403 Client not allowed`. Loop then falls back to
+  notice. It did on 2026-12-08: the holder feed began answering `403 Client not allowed`. Scorch then falls back to
   gmgn's list and reads from the chain whether the caller holds the coin. gmgn lists a wallet's callout on the
   coin once: calling it out again, as an update, is not seen there, so in that mode only a holder's first callout
   burns. The cooldown is per wallet (gmgn does not carry the pump.fun account), and pump.fun's low-quality and
@@ -118,10 +118,10 @@ the same data folder by mistake cannot both strike: one holds a lock, the other 
 | [server/demo.ts](server/demo.ts) | The invented callers and pool of demo mode |
 | [web/](web/) | The site: one page, no build step |
 | [Dockerfile](Dockerfile), [deploy/](deploy/), [docs/DOKPLOY.md](docs/DOKPLOY.md) | The container image, the settings to paste into Dokploy, and the zero-downtime setup |
-| [brand/](brand/) | The logo and banner as images, for the coin page and socials. [web/logo.svg](web/logo.svg) is the mark for the header and [web/favicon.svg](web/favicon.svg) the one for the browser tab. `brand/combust` keeps the earlier brand. |
+| [brand/](brand/) | The logo and banner as images, for the coin page and socials, and the flame as Higgsfield drew it. [web/logo.svg](web/logo.svg) is the logo for the header and [web/favicon.svg](web/favicon.svg) the one for the browser tab. `brand/combust` and `brand/loop` keep the earlier brands. |
 | [test/engine.test.ts](test/engine.test.ts) | The behaviour, as tests: `npm test` |
 
 Data read from pump.fun (names, pictures, callout text, follower counts) is blanked from the ledger after a day;
 callout and account ids are stored hashed. Wallets, times and amounts stay.
 
-Loop is an independent tool. It is not affiliated with or endorsed by pump.fun.
+Scorch is an independent tool. It is not affiliated with or endorsed by pump.fun.

@@ -1,10 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256">
-  <title>Loop</title>
-  <!-- A wheel, and the callout that turns it. The dot sits in a gap cut from the ring, so the mark works on any background. -->
-  <mask id="gap" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
-    <rect width="64" height="64" fill="#fff"/>
-    <circle cx="46.1" cy="17.9" r="12.2" fill="#000"/>
-  </mask>
-  <circle cx="32" cy="32" r="20" fill="none" stroke="#86efac" stroke-width="11" mask="url(#gap)"/>
-  <circle cx="46.1" cy="17.9" r="7.4" fill="#10221a"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="848.6 716.4 476.3 476.3" width="256" height="256">
+  <title>Scorch</title>
+  <rect x="848.6" y="716.4" width="476.3" height="476.3" rx="142.9" fill="#86efac"/>
+  <path fill="#10221a" d="M 1107.03 811.688 C 1107.73 812.27 1108.76 813.052 1109.19 813.832 C 1140.53 870.787 1162.31 937.848 1158.79 1003.48 C 1156.33 1049.22 1123.64 1097.44 1073.38 1093.44 C 1049.15 1089.49 1032.39 1076.44 1024.54 1052.46 C 1011.09 1012.88 1038.58 980.097 1061.02 950.32 C 1095.93 904.011 1111.67 870.117 1107.03 811.688 z"/>
 </svg>

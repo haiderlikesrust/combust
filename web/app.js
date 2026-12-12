@@ -120,7 +120,7 @@ function strikeRow(s, sym) {
     ? s.error || 'Nothing was burned.'
     : `${s.tokens ? `${coins(s.tokens)} ${sym} · ` : ''}called out by ${who(s)}`;
   return h('li', { class: 'row', 'data-id': `s${s.id}` },
-    h('span', { class: `badge${failed ? ' bad' : busy ? ' wait' : ''}` }, icon('loop', '')),
+    h('span', { class: `badge${failed ? ' bad' : busy ? ' wait' : ''}` }, icon('mark', '')),
     h('div', { class: 'row-main' },
       h('div', { class: 'row-title' }, title),
       h('div', { class: 'row-sub', title: failed ? sub : null, text: sub })),
@@ -164,7 +164,7 @@ function stamp() {
 let toastTimer = 0;
 function toast(text) {
   const el = $('toast');
-  el.replaceChildren(icon('loop', ''), h('span', { text }));
+  el.replaceChildren(icon('mark', ''), h('span', { text }));
   el.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { el.hidden = true; }, 5200);
@@ -185,7 +185,7 @@ function draw() {
     coin.dataset.mint = s.coin.mint;
     coin.dataset.image = s.coin.image ?? '';
     const pic = $('coin-pic');
-    pic.replaceChildren(icon('loop', ''));
+    pic.replaceChildren(icon('mark', ''));
     if (s.coin.image) {
       const img = h('img', { src: s.coin.image, alt: '', referrerpolicy: 'no-referrer' });
       img.addEventListener('load', () => pic.replaceChildren(img));

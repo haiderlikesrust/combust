@@ -93,7 +93,7 @@ function setup(over: Partial<Rules> = {}, mode: 'live' | 'dry-run' = 'live') {
   const chain = new FakeChain();
   chain.canSign = mode === 'live';
   const rules: Rules = { ...defaults, burnPct: 5, cooldownSeconds: 0, callerCooldownSeconds: 120, maxAgeSeconds: 300, minBuySol: 0.005, minFollowers: 0, rejectLowQuality: true, excludeWallets: new Set(), ...over };
-  const make = () => new Engine({ store, source, chain, rules, mode, mint: MINT, reserveSol: 0.02, minClaimSol: 0.01, site: { name: 'Loop', x: '' }, now: () => clock.now });
+  const make = () => new Engine({ store, source, chain, rules, mode, mint: MINT, reserveSol: 0.02, minClaimSol: 0.01, site: { name: 'Scorch', x: '' }, now: () => clock.now });
   const engine = make();
   /** Posts a callout and reads the feed, a few seconds after it was posted. */
   const post = async (c: Callout, e = engine) => {

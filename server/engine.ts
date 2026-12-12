@@ -35,7 +35,7 @@ const sol = (l: bigint | string | null): number => (l === null ? 0 : Number(l) /
 const message = (e: unknown): string => (e instanceof Error ? e.message : String(e)).split(/\r?\n/)[0]!.slice(0, 200);
 
 export class Engine {
-  /** Callouts posted before the first ever start never count: switching Loop on does not strike on old posts. */
+  /** Callouts posted before the first ever start never count: switching Scorch on does not strike on old posts. */
   readonly startedAt: number;
   private readonly o: EngineOpts;
   private readonly reserve: bigint;
@@ -121,7 +121,7 @@ export class Engine {
     return struck;
   }
 
-  /** Posted after Loop was switched on, and seen soon enough: the two checks that need nothing looked up. */
+  /** Posted after Scorch was switched on, and seen soon enough: the two checks that need nothing looked up. */
   private recent(c: Callout): boolean {
     return c.createdAt >= this.startedAt && this.now() - c.createdAt <= this.o.rules.maxAgeSeconds * 1000;
   }

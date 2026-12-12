@@ -1,6 +1,6 @@
-# Deploy Loop on Dokploy (zero-downtime updates)
+# Deploy Scorch on Dokploy (zero-downtime updates)
 
-Loop is the site that was Combust. The Dokploy application, its volume and the repository keep their `combust` names: the volume holds the ledger, so it must not be renamed. Only `SITE_NAME` (and the domain, once Loop has its own) changes.
+Scorch is the site that was Combust (and, briefly, Loop). The Dokploy application, its volume and the repository keep their `combust` names: the volume holds the ledger, so it must not be renamed. Only `SITE_NAME` and the domain change: `scorch.one` is added in **Domains** next to the old `combust.one`, which can be removed once nobody uses it.
 
 The app is one Docker image (the [`Dockerfile`](../Dockerfile) at the repo root): a Node server for the site, the API and the strike worker. The ledger of callouts and strikes is a SQLite file on a Docker volume, so there is no database service to run.
 
@@ -33,7 +33,7 @@ Strikes are safe even if the old server is killed outright. The kernel releases 
    { "Constraints": ["node.role==manager"] }
    ```
 3. **Environment.** Paste [`deploy/dokploy.env.example`](../deploy/dokploy.env.example). With `MINT` empty the first deploy is the public demo. These are runtime values: never put them in **Build-time Arguments**.
-4. **Domain.** In **Domains**, add `combust.one`: path `/`, container port **3000**, HTTPS with Let's Encrypt. Point the domain's DNS A record at the VPS first, or the certificate cannot be issued. For `www.combust.one`, add it the same way plus a "www to non-www" redirect under **Advanced → Redirects**.
+4. **Domain.** In **Domains**, add `scorch.one`: path `/`, container port **3000**, HTTPS with Let's Encrypt. Point the domain's DNS A record at the VPS first, or the certificate cannot be issued. For `www.scorch.one`, add it the same way plus a "www to non-www" redirect under **Advanced → Redirects**.
 5. **Zero-downtime settings.** In **Advanced → Cluster Settings**:
    - **Replicas:** `1`.
    - **Swarm Settings** (forms in Dokploy 0.31; older versions take the same values as JSON):
@@ -52,7 +52,7 @@ Strikes are safe even if the old server is killed outright. The kernel releases 
      ```
    - **Health Check:** leave empty. The image has its own.
    - Durations are in nanoseconds (60000000000 = 60 s).
-6. **Deploy**, then open `https://combust.one/api/health`. It should show `"ok": true`, `"state": "active"` and `"mode": "demo"` (or `"dry-run"` once `MINT` is set).
+6. **Deploy**, then open `https://scorch.one/api/health`. It should show `"ok": true`, `"state": "active"` and `"mode": "demo"` (or `"dry-run"` once `MINT` is set).
 7. **Backups.** Schedule a volume backup of `combust-data`. It is the record of every burn.
 8. **Autodeploy** only fires with the GitHub provider. Think twice before using it once the creator key is in the environment: a push to `master` would then run on the server that holds the wallet.
 
@@ -61,7 +61,7 @@ Strikes are safe even if the old server is killed outright. The kernel releases 
 Leave this running while you click **Deploy**. It should print only `200`:
 
 ```bash
-while true; do curl -s -o /dev/null -w '%{http_code} %{time_total}s\n' https://combust.one/api/state; sleep 0.3; done
+while true; do curl -s -o /dev/null -w '%{http_code} %{time_total}s\n' https://scorch.one/api/state; sleep 0.3; done
 ```
 
 The new container logs `[leader] standby`, then `[leader] active`. The old one logs `[shutdown] worker handed over`.
@@ -77,7 +77,7 @@ To stop strikes, set `LIVE=false` and redeploy. The ledger keeps everything that
 
 ## When callouts are not read
 
-pump.fun's callout feed, and gmgn, which Loop falls back to, refuse many datacenter addresses. When neither answers, the site shows a banner saying callouts are not being counted, and nothing burns.
+pump.fun's callout feed, and gmgn, which Scorch falls back to, refuse many datacenter addresses. When neither answers, the site shows a banner saying callouts are not being counted, and nothing burns.
 
 In the application's terminal, `npm run check:callouts` asks each one once and prints what came back: `OK`, or the exact status and the start of the answer, and whether the request went direct or through `PROXY_URL`.
 
