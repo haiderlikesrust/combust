@@ -28,6 +28,8 @@ export interface Chain {
   /** The wallet's SOL, in lamports. */
   balance(): Promise<bigint>;
   supply(): Promise<{ amount: bigint; decimals: number }>;
+  /** True when the wallet holds any of the coin right now, read from the chain. */
+  holds(wallet: string): Promise<boolean>;
   /** Moves the waiting fees into the wallet. null: nothing worth claiming yet. */
   claim(onSigned: OnSigned): Promise<Outcome | null>;
   /** Lamports a confirmed claim left in the wallet, after its network fee. Throws until the RPC has indexed it. */
@@ -111,6 +113,10 @@ export class SolanaChain implements Chain {
 
   async balance() {
     return this.owner ? BigInt(await this.conn.getBalance(this.owner)) : 0n;
+  }
+  async holds(wallet: string): Promise<boolean> {
+    const { value } = await this.conn.getTokenAccountsByOwner(new PublicKey(wallet), { mint: this.coin });
+    return value.some((a) => AccountLayout.decode(a.account.data).amount > 0n);
   }
   async supply() {
     const { decimals } = await this.coinMeta();

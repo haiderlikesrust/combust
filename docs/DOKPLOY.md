@@ -1,4 +1,6 @@
-# Deploy Combust on Dokploy (zero-downtime updates)
+# Deploy Loop on Dokploy (zero-downtime updates)
+
+Loop is the site that was Combust. The Dokploy application, its volume and the repository keep their `combust` names: the volume holds the ledger, so it must not be renamed. Only `SITE_NAME` (and the domain, once Loop has its own) changes.
 
 The app is one Docker image (the [`Dockerfile`](../Dockerfile) at the repo root): a Node server for the site, the API and the strike worker. The ledger of callouts and strikes is a SQLite file on a Docker volume, so there is no database service to run.
 
@@ -72,6 +74,14 @@ The new container logs `[leader] standby`, then `[leader] active`. The old one l
 4. Check the first buy and burn on Solscan from the links on the site. Start with a small pool.
 
 To stop strikes, set `LIVE=false` and redeploy. The ledger keeps everything that happened.
+
+## When callouts are not read
+
+pump.fun's callout feed, and gmgn, which Loop falls back to, refuse many datacenter addresses. When neither answers, the site shows a banner saying callouts are not being counted, and nothing burns.
+
+In the application's terminal, `npm run check:callouts` asks each one once and prints what came back: `OK`, or the exact status and the start of the answer, and whether the request went direct or through `PROXY_URL`.
+
+Set `PROXY_URL` to a residential proxy (`http://user:password@host:port`, or `socks5://…`) in **Environment** and redeploy. Only the feed and gmgn go through it; the chain, Jupiter and pump.fun's account lookups stay direct. The address is never logged. Without `PROXY_URL` the app runs exactly as before and reads directly.
 
 ## When an update does not take
 

@@ -48,9 +48,10 @@ const MISSED = {
   'low-quality': ['Flagged by pump.fun', ''],
   'low-followers': ['Too few followers', ''],
   excluded: ['Excluded wallet', ''],
+  'not-holder': ['Not a holder', ''],
   'pool-low': ['Pool too small', ''],
 };
-const STEP = { queued: 'Striking', claiming: 'Claiming fees', buying: 'Buying back', bought: 'Burning', burning: 'Burning' };
+const STEP = { queued: 'Starting', claiming: 'Claiming fees', buying: 'Buying back', bought: 'Burning', burning: 'Burning' };
 
 // ------------------------------------------------------------------ state
 let state = null;
@@ -61,22 +62,6 @@ const seen = { strikes: new Set(), callouts: new Set() };
 const drawn = { strikes: '', callouts: '' };
 const serverNow = () => Date.now() + skew;
 
-// The dial's ticks: sixty of them, all lit when the next callout strikes.
-const ticks = [];
-{
-  const g = $('ticks');
-  for (let i = 0; i < 60; i++) {
-    const a = (i / 60) * Math.PI * 2 - Math.PI / 2;
-    const l = document.createElementNS(NS, 'line');
-    const r1 = i % 5 === 0 ? 146 : 149;
-    l.setAttribute('x1', (160 + Math.cos(a) * r1).toFixed(2));
-    l.setAttribute('y1', (160 + Math.sin(a) * r1).toFixed(2));
-    l.setAttribute('x2', (160 + Math.cos(a) * 156).toFixed(2));
-    l.setAttribute('y2', (160 + Math.sin(a) * 156).toFixed(2));
-    g.append(l);
-    ticks.push(l);
-  }
-}
 const ARC = 2 * Math.PI * 130;
 
 // ------------------------------------------------------------------ drawing
@@ -107,8 +92,8 @@ function avatar(c) {
   const name = c.username || c.wallet || '?';
   let hue = 0;
   for (const ch of c.wallet || name) hue = (hue * 31 + ch.charCodeAt(0)) % 360;
-  el.style.background = `hsl(${hue} 38% 20%)`;
-  el.style.color = `hsl(${hue} 75% 80%)`;
+  el.style.background = `hsl(${hue} 52% 91%)`;
+  el.style.color = `hsl(${hue} 38% 32%)`;
   el.textContent = name.replace(/[^a-z0-9]/gi, '').slice(0, 1).toUpperCase() || '?';
   if (c.avatar) {
     const img = h('img', { src: c.avatar, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' });
@@ -128,14 +113,14 @@ function strikeRow(s, sym) {
   const failed = s.status === 'failed';
   const amount = usd(s.usd) ?? sol(s.sol);
   let title;
-  if (failed) title = [h('span', { text: 'Strike failed' })];
+  if (failed) title = [h('span', { text: 'Burn failed' })];
   else if (!s.sol) title = [h('span', { text: 'Sizing the buyback…' })];
   else title = [amount, h('span', { text: s.status === 'simulated' ? ' would burn' : busy ? ' buying back' : ' burned' }), s.usd != null ? h('span', { class: 'wide', text: ` · ${sol(s.sol)}` }) : null];
   const sub = failed
     ? s.error || 'Nothing was burned.'
-    : `${s.tokens ? `${coins(s.tokens)} ${sym} · ` : ''}struck by ${who(s)}`;
+    : `${s.tokens ? `${coins(s.tokens)} ${sym} · ` : ''}called out by ${who(s)}`;
   return h('li', { class: 'row', 'data-id': `s${s.id}` },
-    h('span', { class: `badge${failed ? ' bad' : busy ? ' wait' : ''}` }, icon('flame', '')),
+    h('span', { class: `badge${failed ? ' bad' : busy ? ' wait' : ''}` }, icon('loop', '')),
     h('div', { class: 'row-main' },
       h('div', { class: 'row-title' }, title),
       h('div', { class: 'row-sub', title: failed ? sub : null, text: sub })),
@@ -146,7 +131,7 @@ function strikeRow(s, sym) {
       h('span', { class: 'when', 'data-at': s.at })));
 }
 function calloutRow(c) {
-  const [label, tone] = c.status === 'struck' ? ['Struck', 'struck'] : MISSED[c.reason] ?? ['Missed', ''];
+  const [label, tone] = c.status === 'struck' ? ['Burned', 'struck'] : MISSED[c.reason] ?? ['Missed', ''];
   return h('li', { class: 'row', 'data-id': `c${c.id}` },
     avatar(c),
     h('div', { class: 'row-main' },
@@ -179,7 +164,7 @@ function stamp() {
 let toastTimer = 0;
 function toast(text) {
   const el = $('toast');
-  el.replaceChildren(icon('flame', ''), h('span', { text }));
+  el.replaceChildren(icon('loop', ''), h('span', { text }));
   el.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { el.hidden = true; }, 5200);
@@ -189,8 +174,9 @@ function draw() {
   const s = state;
   const sym = s.coin.symbol ? `$${s.coin.symbol}` : 'coins';
   const pct = `${+s.rules.burnPct.toFixed(2)}%`;
-  document.title = `${s.site.name}: every callout burns ${pct}`;
+  document.title = `${s.site.name}: the Infinite Callout Flywheel`;
   $('site-name').textContent = s.site.name;
+  $('foot-name').textContent = s.site.name;
 
   // The coin, top right.
   const coin = $('coin');
@@ -199,7 +185,7 @@ function draw() {
     coin.dataset.mint = s.coin.mint;
     coin.dataset.image = s.coin.image ?? '';
     const pic = $('coin-pic');
-    pic.replaceChildren(icon('flame', ''));
+    pic.replaceChildren(icon('loop', ''));
     if (s.coin.image) {
       const img = h('img', { src: s.coin.image, alt: '', referrerpolicy: 'no-referrer' });
       img.addEventListener('load', () => pic.replaceChildren(img));
@@ -218,18 +204,17 @@ function draw() {
   // What is wrong, if anything, in one line under the bar.
   const banner = $('banner');
   let note = '', warn = false;
-  if (!s.health.feed.ok) { note = 'pump.fun is not answering right now. Callouts posted in the meantime are picked up when it is back.'; warn = true; }
+  if (!s.health.feed.ok) { note = 'pump.fun is not letting its callouts be read right now, so new callouts are not being counted and nothing is being burned.'; warn = true; }
   else if (!s.health.chain.ok && s.mode !== 'demo') { note = `The pool cannot be read right now: ${s.health.chain.note}`; warn = true; }
-  else if (s.mode === 'demo') note = 'Demo. The callers, the pool and the burns on this page are invented. Set MINT in .env to watch a real coin.';
-  else if (s.mode === 'dry-run') note = 'Dry run. These are the real callouts and the real pool; every strike is worked out and shown, and nothing is bought or burned yet.';
+  else if (s.mode === 'demo') note = 'Demo. No coin is connected yet, so the callers, the pool and the burns on this page are invented.';
+  else if (s.mode === 'dry-run') note = 'Dry run. These are the real callouts and the real pool; every burn is worked out and shown, and nothing is bought or burned yet.';
   banner.hidden = !note;
   banner.textContent = note;
   banner.classList.toggle('warn', warn);
 
   // The pool.
-  $('eyebrow').textContent = `Creator fee pool${s.coin.symbol ? ` · $${s.coin.symbol}` : ''}`;
-  $('pct').textContent = pct;
-  $('how-pct').textContent = pct;
+  $('eyebrow').textContent = `Infinite Callout Flywheel${s.coin.symbol ? ` · $${s.coin.symbol}` : ''}`;
+  for (const id of ['pct', 'how-pct', 'wheel-pct', 'rule-pct']) $(id).textContent = pct;
   const sub = $('pool-sub');
   if (s.pool) {
     animatePool(s.pool.usd ?? s.pool.sol);
@@ -254,25 +239,25 @@ function draw() {
   // The cooldown is per caller unless COOLDOWN_SECONDS makes everyone wait.
   const all = s.rules.cooldownSeconds, own = s.rules.callerCooldownSeconds;
   $('t-cool').textContent = all > 0 ? clock(all) : own > 0 ? clock(own) : 'None';
-  $('t-cool-sub').textContent = all > 0 ? 'between strikes' : own > 0 ? 'per caller' : 'every callout strikes';
+  $('t-cool-sub').textContent = all > 0 ? 'between burns' : own > 0 ? 'per caller' : 'every callout burns';
   $('rule').textContent = all > 0
-    ? `Then nobody can strike for ${span(all)}. Callouts posted in that time do not count.${own > all ? ` The caller who struck waits ${span(own)}.` : ''}`
+    ? `After a burn, no callout counts for ${span(all)}.${own > all ? ` The caller who set it off waits ${span(own)}.` : ''}`
     : own > 0
-      ? `Then that caller cools down for ${span(own)} before a callout of theirs can strike again. Everyone else can strike right away.`
-      : 'There is no cooldown: every callout strikes.';
+      ? `After a burn, that caller cools down for ${span(own)} before a callout of theirs counts again. Everyone else can go right away.`
+      : 'There is no cooldown: every callout burns.';
 
   // The two feeds.
   const done = s.strikes.filter((x) => x.status === 'done' || x.status === 'simulated').length;
   $('strikes-count').textContent = s.strikes.length ? `latest ${s.strikes.length}` : '';
   drawList('strikes', $('strikes'), s.strikes, s.strikes.map((x) => `${x.id}:${x.status}:${x.sol}:${x.tokens}`).join('|') + done,
-    (x) => strikeRow(x, sym), 'No strikes yet. The first callout lights it.');
+    (x) => strikeRow(x, sym), 'No burns yet. The first callout starts the wheel.');
   $('callouts-count').textContent = s.callouts.length ? 'last 24 hours' : '';
   const day = s.callouts.filter((c) => c.fresh);
   drawList('callouts', $('callouts'), day, day.map((c) => `${c.id}:${c.status}`).join('|'),
     calloutRow, 'No callouts yet. Be the first to call it out.');
   stamp();
 
-  // A new strike: one ring of light, one line of text.
+  // A new burn: one ring leaves the wheel, one line of text.
   const newest = s.strikes[0];
   if (newest && newest.id > lastStrikeId) {
     if (!firstDraw) {
@@ -287,7 +272,7 @@ function draw() {
 
   const foot = $('foot-wallet');
   if (s.wallet && s.mode !== 'demo') {
-    foot.replaceChildren('Every strike is paid from the fee wallet ',
+    foot.replaceChildren('Every burn is paid from the fee wallet ',
       h('a', { class: 'mono', href: `https://solscan.io/account/${s.wallet}`, target: '_blank', rel: 'noopener noreferrer', text: short(s.wallet) }),
       '. The pool is the creator fees waiting on pump.fun plus the SOL that wallet has already claimed.');
   } else foot.textContent = 'The pool is the creator fees waiting on pump.fun plus the SOL the fee wallet has already claimed.';
@@ -296,7 +281,7 @@ function draw() {
   tick();
 }
 
-/** Under the dial: the callers who struck in the last cooldown, each with the time they have left. */
+/** Under the wheel: the callers who set off a burn in the last cooldown, each with the time they have left. */
 function drawCooling(s) {
   const box = $('cooling');
   // Only worth showing when the per-caller cooldown is the one that decides.
@@ -312,8 +297,8 @@ function drawCooling(s) {
   if (list.dataset.key !== key) {
     list.dataset.key = key;
     list.replaceChildren(...(shown.length === 0
-      ? [h('span', { class: 'cooling-none', text: 'no one. Any holder can strike.' })]
-      : [...shown.map((c) => h('span', { class: 'cool', 'data-until': c.until, title: `${who(c)} can strike again when this runs out` }, h('b', { text: who(c) }), h('span'))),
+      ? [h('span', { class: 'cooling-none', text: 'no one. Any holder can call it out.' })]
+      : [...shown.map((c) => h('span', { class: 'cool', 'data-until': c.until, title: `A callout from ${who(c)} counts again when this runs out` }, h('b', { text: who(c) }), h('span'))),
         more > 0 ? h('span', { class: 'cool more', text: `+${more}` }) : null].filter(Boolean)));
   }
   for (const el of list.querySelectorAll('.cool[data-until]')) {
@@ -322,7 +307,7 @@ function drawCooling(s) {
   }
 }
 
-/** The dial, four times a second: ready, burning a strike, counting a cooldown down, or too low to strike. */
+/** The wheel, four times a second: ready, burning, counting a cooldown down, or too low to burn. */
 function tick() {
   if (!state) return;
   const s = state;
@@ -331,28 +316,25 @@ function tick() {
   const left = Math.max(0, (s.hotUntil - serverNow()) / 1000);
   const total = Math.max(1, s.rules.cooldownSeconds);
   const working = s.strikes.find((x) => STEP[x.status]);
-  let mode = 'ready', big = 'Ready', small = 'The next callout strikes', frac = 1;
-  if (left > 0) {
-    mode = 'hot';
-    big = clock(Math.ceil(left));
-    small = 'Cooling down. Callouts posted now do not strike.';
-    frac = Math.min(1, left / total);
-  } else if (working) {
-    mode = 'hot';
-    big = 'Strike';
+  let mode = 'ready', big = 'Ready', small = 'The next callout turns it', frac = 1;
+  if (working) {
+    mode = 'burning';
+    big = 'Burning';
     small = `${who(working)} called it out`;
+  } else if (left > 0) {
+    mode = 'cooling';
+    big = clock(Math.ceil(left));
+    small = 'Cooling down. Callouts posted now do not count.';
+    frac = Math.min(1, left / total);
   } else if (s.next && !s.next.enough) {
     mode = 'low';
     big = 'Low';
     small = 'The pool is under the smallest buyback. Trading fees refill it.';
-    frac = 0;
   }
   if (dial.dataset.state !== mode) dial.dataset.state = mode;
   if ($('dial-big').textContent !== big) $('dial-big').textContent = big;
   if ($('dial-small').textContent !== small) $('dial-small').textContent = small;
   $('arc').style.strokeDashoffset = String(ARC * (1 - frac));
-  const lit = mode === 'low' ? 0 : Math.round(frac * 60);
-  for (let i = 0; i < 60; i++) ticks[i].classList.toggle('lit', i < lit);
   const step = $('dial-step');
   step.hidden = !working;
   if (working) step.textContent = `${STEP[working.status]}…`;

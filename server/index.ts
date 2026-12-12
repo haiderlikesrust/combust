@@ -30,7 +30,9 @@ if (demo) {
   chain = new DemoChain(seeded.waitingSol, seeded.burned);
 } else {
   const signer = config.secret ? keypair(config.secret) : null;
-  source = new LiveSource(mint);
+  source = new LiveSource(mint, { needFollowers: rules.minFollowers > 0, horizonMs: Math.max(900_000, rules.maxAgeSeconds * 3000) });
+  // The proxy holds a password, so only whether it is set is ever said.
+  console.log(`[read] pump.fun's feed and gmgn are read ${config.proxyUrl ? 'through PROXY_URL' : 'directly (no PROXY_URL set)'}`);
   chain = new SolanaChain({ mint, signer, watch: config.wallet || null });
   if (!chain.wallet) console.warn('[setup] no wallet set: add CREATOR_WALLET (or CREATOR_SECRET_KEY) so the pool can be read');
 }

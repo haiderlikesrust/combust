@@ -6,7 +6,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 
 /** Why a callout did not strike. */
-export type Miss = 'cooldown' | 'caller-cooldown' | 'too-late' | 'before-start' | 'low-quality' | 'low-followers' | 'excluded' | 'pool-low';
+export type Miss = 'cooldown' | 'caller-cooldown' | 'too-late' | 'before-start' | 'low-quality' | 'low-followers' | 'excluded' | 'not-holder' | 'pool-low';
 export interface CalloutRow {
   id: string; kind: 'callout' | 'update'; wallet: string; user_hash: string;
   created_at: number; seen_at: number;
@@ -99,11 +99,11 @@ export class Store {
     return this.db.prepare("SELECT wallet, username, MAX(created_at) AS at FROM callouts WHERE status = 'struck' AND created_at > ? GROUP BY wallet ORDER BY at DESC LIMIT ?")
       .all(since, limit) as unknown as { wallet: string; username: string | null; at: number }[];
   }
-  /** The latest callouts. Those posted before Combust was first switched on are the baseline, not news, and are left out. */
+  /** The latest callouts. Those posted before Loop was first switched on are the baseline, not news, and are left out. */
   recentCallouts(limit: number): CalloutRow[] {
     return this.db.prepare("SELECT * FROM callouts WHERE reason IS NULL OR reason != 'before-start' ORDER BY created_at DESC LIMIT ?").all(limit) as unknown as CalloutRow[];
   }
-  /** Callouts seen since Combust was switched on, and how many of them struck. */
+  /** Callouts seen since Loop was switched on, and how many of them struck. */
   counts(): { callouts: number; struck: number } {
     const r = this.db.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(status = 'struck'), 0) AS s FROM callouts WHERE reason IS NULL OR reason != 'before-start'").get() as { n: number; s: number };
     return { callouts: r.n, struck: r.s };

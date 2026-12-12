@@ -1,5 +1,5 @@
 {
-  "name": "combust",
+  "name": "loop",
   "private": true,
   "type": "module",
   "engines": {
@@ -9,6 +9,7 @@
     "dev": "node --env-file-if-exists=.env --watch server/index.ts",
     "start": "node --env-file-if-exists=.env server/index.ts",
     "doctor": "node --env-file-if-exists=.env server/doctor.ts",
+    "check:callouts": "node --env-file-if-exists=.env server/calloutCheck.ts",
     "test": "node --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },

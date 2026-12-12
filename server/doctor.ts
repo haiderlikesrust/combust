@@ -3,6 +3,7 @@
 import { Connection } from '@solana/web3.js';
 import { SolanaChain, keypair } from './chain.ts';
 import { LAMPORTS, checkSettings, config, cooldownLine, mode, rules } from './config.ts';
+import { checkCallouts, verdict } from './calloutCheck.ts';
 import { LiveSource } from './pumpApi.ts';
 
 const problems = checkSettings();
@@ -24,7 +25,7 @@ console.log(`mode: ${mode}   coin: ${config.mint}`);
 const conn = new Connection(config.rpcUrl, 'confirmed');
 const signer = config.secret ? keypair(config.secret) : null;
 const chain = new SolanaChain({ mint: config.mint, signer, watch: config.wallet || null, conn });
-const source = new LiveSource(config.mint);
+const source = new LiveSource(config.mint, { needFollowers: rules.minFollowers > 0 });
 
 await check('RPC', async () => `slot ${await conn.getSlot()}${config.rpcUrl.includes('api.mainnet-beta') ? ' (public RPC: fine for a look, use a paid one live)' : ''}`);
 
@@ -77,11 +78,10 @@ await check('buyback (simulated)', async () => {
   return `a ${sol(amount)} SOL buy would bring in ${(Number(out.gained) / 10 ** s.decimals).toLocaleString('en-US')} coins and passes every safety check`;
 });
 
-await check('callout feed', async () => {
-  const all = await source.read();
-  const day = all.filter((c) => Date.now() - c.createdAt < 86_400_000).length;
-  return `${all.length} callouts and updates from current holders, ${day} in the last 24 hours`;
-});
+// Where callouts are read from, one request each: what answered, and whether it went direct or through the proxy.
+console.log(`callout reads (PROXY_URL ${config.proxyUrl ? 'is set' : 'is not set'}):`);
+const reads = verdict(await checkCallouts(source, (l) => console.log(`  ${l}`)), rules.minFollowers > 0);
+if (reads.ok) console.log(`  ok    callouts: ${reads.line}`); else { bad++; console.log(`  FIX   callouts: ${reads.line}`); }
 
 console.log(`rules: ${rules.burnPct}% of the pool per strike, ${cooldownLine}${rules.minFollowers > 0 ? `, ${rules.minFollowers}+ followers` : ''}`);
 console.log(bad ? `\n${bad} thing${bad === 1 ? '' : 's'} to fix before going live.` : `\nAll good.${mode === 'live' ? '' : ' Set LIVE=true (with CREATOR_SECRET_KEY) when you want strikes to be real.'}`);

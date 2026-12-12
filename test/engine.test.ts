@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import type { Chain, OnSigned, Outcome } from '../server/chain.ts';
 import { LAMPORTS, rules as defaults, type Rules } from '../server/config.ts';
 import { Engine } from '../server/engine.ts';
-import { parsePosition, type Callout, type Source } from '../server/pumpApi.ts';
+import { eventId, parsePosition, type Callout, type Source } from '../server/pumpApi.ts';
 import { Store, hash } from '../server/store.ts';
 
 const SOL = (n: number) => BigInt(Math.round(n * LAMPORTS));
@@ -49,6 +49,10 @@ class FakeChain implements Chain {
   async unclaimed() { return this.waiting; }
   async balance() { return this.sol; }
   async supply() { return { amount: this.supplyNow, decimals: 6 }; }
+  /** Wallets that hold the coin, for callouts the backup lists. A wallet in `down` makes the read fail. */
+  holders = new Set<string>();
+  down = new Set<string>();
+  async holds(w: string) { if (this.down.has(w)) throw new Error('rpc down'); this.calls.push(`holds-${w.slice(0, 10)}`); return this.holders.has(w); }
   async claim(onSigned: OnSigned) {
     if (this.waiting === 0n) return null;
     return this.run('claim', onSigned, () => { this.sol += this.waiting; this.waiting = 0n; });
@@ -78,7 +82,7 @@ function callout(o: Partial<Callout> & { at: number; who?: number }): Callout {
   const id = uuid(++seq);
   return {
     key: id, calloutId: id, kind: 'callout', wallet: wallet(who), userId: uuid(900_000 + who), username: `caller${who}`, avatar: null,
-    text: 'calling it', likes: 0, followers: 50, createdAt: o.at, isDev: false, isGroup: false, lowQuality: false, ...o,
+    text: 'calling it', likes: 0, followers: 50, createdAt: o.at, isDev: false, isGroup: false, lowQuality: false, holder: true, ...o,
   };
 }
 
@@ -89,7 +93,7 @@ function setup(over: Partial<Rules> = {}, mode: 'live' | 'dry-run' = 'live') {
   const chain = new FakeChain();
   chain.canSign = mode === 'live';
   const rules: Rules = { ...defaults, burnPct: 5, cooldownSeconds: 0, callerCooldownSeconds: 120, maxAgeSeconds: 300, minBuySol: 0.005, minFollowers: 0, rejectLowQuality: true, excludeWallets: new Set(), ...over };
-  const make = () => new Engine({ store, source, chain, rules, mode, mint: MINT, reserveSol: 0.02, minClaimSol: 0.01, site: { name: 'Combust', x: '' }, now: () => clock.now });
+  const make = () => new Engine({ store, source, chain, rules, mode, mint: MINT, reserveSol: 0.02, minClaimSol: 0.01, site: { name: 'Loop', x: '' }, now: () => clock.now });
   const engine = make();
   /** Posts a callout and reads the feed, a few seconds after it was posted. */
   const post = async (c: Callout, e = engine) => {
@@ -101,7 +105,7 @@ function setup(over: Partial<Rules> = {}, mode: 'live' | 'dry-run' = 'live') {
   const settle = async (e = engine) => {
     for (let i = 0; i < 40 && store.openStrike(); i++) { await e.work(); clock.now += 10_000; }
   };
-  const reason = (c: Callout) => store.reasonOf(hash(c.key));
+  const reason = (c: Callout) => store.reasonOf(hash(eventId(c.key)));
   return { clock, store, source, chain, engine, make, post, settle, reason, rules };
 }
 
@@ -429,4 +433,52 @@ test('what came from pump.fun is blanked after a day; the ledger stays', async (
   assert.deepEqual([row.username, row.text, row.followers], [null, null, null]);
   assert.equal(row.status, 'struck');
   assert.equal(store.totals('done').strikes, 1);
+});
+
+// ------------------------------------------------------------------ callouts from the backup
+test('a callout the backup lists only counts when its wallet holds the coin', async () => {
+  const { chain, post, reason, settle, store } = setup();
+  chain.waiting = SOL(10);
+  chain.holders.add(wallet(2));
+  const sold = callout({ at: T0, who: 1, holder: false });
+  const holds = callout({ at: T0 + 1_000, who: 2, holder: false });
+  assert.equal(await post(sold), 0);
+  assert.equal(reason(sold), 'not-holder');
+  assert.equal(await post(holds), 1);
+  await settle();
+  assert.equal(store.totals('done').strikes, 1);
+});
+
+test('when the chain cannot say whether a backup caller holds, the callout waits for the next round', async () => {
+  const { chain, post, engine, store } = setup();
+  chain.waiting = SOL(10);
+  chain.down.add(wallet(1));
+  const c = callout({ at: T0, who: 1, holder: false });
+  assert.equal(await post(c), 0);
+  assert.equal(store.known(hash(eventId(c.key))), false, 'not recorded on a guess');
+  chain.down.clear();
+  chain.holders.add(wallet(1));
+  assert.equal(await engine.poll(), 1);
+});
+
+test('an old callout from the backup is turned away without a chain read', async () => {
+  const { chain, post, reason } = setup();
+  const old = callout({ at: T0 - 60_000, who: 1, holder: false });
+  assert.equal(await post(old), 0);
+  assert.equal(reason(old), 'before-start');
+  assert.equal(chain.count('holds'), 0);
+});
+
+test('a repeat callout the feed listed is not counted again when the backup lists it', async () => {
+  const { chain, post, engine, source, clock, store } = setup();
+  chain.waiting = SOL(10);
+  chain.holders.add(wallet(1));
+  const first = callout({ at: T0 - 3_600_000, who: 1 });
+  const again: Callout = { ...first, key: `${first.calloutId}/${uuid(777)}`, kind: 'update', createdAt: T0 };
+  assert.equal(await post(again), 1);
+  // pump.fun's feed stops answering; gmgn lists the same repeat callout under its own id.
+  source.posts = [{ ...again, key: uuid(777), calloutId: uuid(777), kind: 'callout', userId: wallet(1), holder: false }];
+  clock.now += 10_000;
+  assert.equal(await engine.poll(), 0);
+  assert.equal(store.counts().callouts, 1);
 });

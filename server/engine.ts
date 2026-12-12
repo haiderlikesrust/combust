@@ -11,7 +11,7 @@
 // spends BURN_PCT of whatever the pool holds at that moment.
 import type { Chain, Outcome } from './chain.ts';
 import { LAMPORTS, type Mode, type Rules } from './config.ts';
-import type { Callout, CoinInfo, Source } from './pumpApi.ts';
+import { eventId, type Callout, type CoinInfo, type Source } from './pumpApi.ts';
 import { hash, type Miss, type Store, type Strike } from './store.ts';
 
 export interface EngineOpts {
@@ -35,7 +35,7 @@ const sol = (l: bigint | string | null): number => (l === null ? 0 : Number(l) /
 const message = (e: unknown): string => (e instanceof Error ? e.message : String(e)).split(/\r?\n/)[0]!.slice(0, 200);
 
 export class Engine {
-  /** Callouts posted before the first ever start never count: switching Combust on does not strike on old posts. */
+  /** Callouts posted before the first ever start never count: switching Loop on does not strike on old posts. */
   readonly startedAt: number;
   private readonly o: EngineOpts;
   private readonly reserve: bigint;
@@ -101,17 +101,31 @@ export class Engine {
   async poll(): Promise<number> {
     const { store, source } = this.o;
     const all = await source.read();
-    const fresh = all.filter((c) => !store.known(hash(c.key))).sort((a, b) => a.createdAt - b.createdAt);
+    const fresh = all.filter((c) => !store.known(hash(eventId(c.key)))).sort((a, b) => a.createdAt - b.createdAt);
     let struck = 0;
-    for (const c of fresh) if (this.judge(c)) struck++;
+    for (const c of fresh) {
+      // pump.fun's feed lists holders only. gmgn, the backup, lists everyone, so for its callouts the balance is read
+      // from the chain, and only for ones recent enough to count at all. If that read fails, the callout is left
+      // for the next round rather than recorded on a guess.
+      let holds = c.holder;
+      if (!holds && this.recent(c)) {
+        try { holds = await this.o.chain.holds(c.wallet); } catch { continue; }
+      }
+      if (this.judge(c, holds)) struck++;
+    }
     return struck;
   }
 
-  /** Records one new callout. True when it struck. */
-  judge(c: Callout): boolean {
+  /** Posted after Loop was switched on, and seen soon enough: the two checks that need nothing looked up. */
+  private recent(c: Callout): boolean {
+    return c.createdAt >= this.startedAt && this.now() - c.createdAt <= this.o.rules.maxAgeSeconds * 1000;
+  }
+
+  /** Records one new callout. True when it struck. `holds`: the caller holds the coin. */
+  judge(c: Callout, holds = true): boolean {
     const { store, rules } = this.o;
     const now = this.now();
-    const id = hash(c.key);
+    const id = hash(eventId(c.key));
     const userHash = hash(c.userId);
     // A timestamp ahead of this server's clock must not hold a cooldown open past its two minutes.
     const posted = Math.min(c.createdAt, now);
@@ -123,6 +137,7 @@ export class Engine {
     else if (rules.excludeWallets.has(c.wallet)) reason = 'excluded';
     else if (rules.rejectLowQuality && c.lowQuality) reason = 'low-quality';
     else if (rules.minFollowers > 0 && (c.followers ?? 0) < rules.minFollowers) reason = 'low-followers';
+    else if (!holds) reason = 'not-holder';
     else if (rules.cooldownSeconds > 0 && hotFrom > 0 && posted < hotFrom + rules.cooldownSeconds * 1000) reason = 'cooldown';
     else if (rules.callerCooldownSeconds > 0 && posted < store.lastStrikeBy(c.wallet, userHash) + rules.callerCooldownSeconds * 1000) reason = 'caller-cooldown';
     else if (this.poolRead && now - this.poolRead.at < 120_000 && this.slice(this.poolOf(this.poolRead)) < this.minBuy) reason = 'pool-low';

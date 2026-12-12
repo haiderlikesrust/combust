@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Combust: every callout burns</title>
-  <meta name="description" content="Every callout on pump.fun buys the coin back with 5% of its creator fee pool and burns it.">
-  <meta name="theme-color" content="#0d0e12">
+  <title>Loop: the Infinite Callout Flywheel</title>
+  <meta name="description" content="The Infinite Callout Flywheel. Every callout on pump.fun buys the coin back with 5% of its creator fee pool and burns it.">
+  <meta name="theme-color" content="#f4f7f2">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/geist-mono.woff2" as="font" type="font/woff2" crossorigin>
@@ -13,22 +13,26 @@
 </head>
 <body>
   <svg class="sprite" aria-hidden="true">
-    <symbol id="i-flame" viewBox="0 0 32 32">
-      <path fill="currentColor" fill-rule="evenodd" d="M16.6 3.2c.4 3.9 2.9 6 5 8.500 1.800 2.300 3.100 4.600 3.100 7.500a8.700 8.700 0 0 1-17.400 0c0-3.100 1.400-5.400 3.300-7.200.3 1.900 1.100 3.300 2.500 4-.6-4.600.800-9.200 3.500-12.800zM16 26.200a3.100 3.100 0 0 0 3.100-3.100c0-2.100-3.600-2.800-4.100-4.100-.9 1.500-2.100 2.400-2.100 4.100a3.100 3.100 0 0 0 3.100 3.100z"/>
+    <!-- The mark: a wheel and the callout that turns it. -->
+    <symbol id="i-loop" viewBox="0 0 24 24">
+      <path fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" d="M19.2 10.300A7.500 7.500 0 1 1 13.700 4.800"/>
+      <circle cx="17.600" cy="6.400" r="2.700" fill="currentColor"/>
     </symbol>
-    <symbol id="i-arrow" viewBox="0 0 16 16"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4.500 11.500l7-7M6 4.500h5.500V10"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 16 16"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M4.500 11.500l7-7M6 4.500h5.500V10"/></symbol>
+    <symbol id="i-next" viewBox="0 0 16 16"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M3 8h10M9.500 4.500L13 8l-3.500 3.500"/></symbol>
     <symbol id="i-copy" viewBox="0 0 16 16"><path fill="none" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round" d="M5.500 5.500h7v7h-7zM3.500 10.500v-7h7"/></symbol>
     <symbol id="i-check" viewBox="0 0 16 16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3.500 8.500l3 3 6-7"/></symbol>
-    <symbol id="i-megaphone" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" d="M4 10v4a1 1 0 0 0 1 1h2l6 4V5L7 9H5a1 1 0 0 0-1 1zM17 9.500a3.500 3.500 0 0 1 0 5M19.500 7a7 7 0 0 1 0 10"/></symbol>
-    <symbol id="i-cart" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" d="M4 5h2l2.200 10h9.300L19.500 8H7M9.500 19.500h.01M16.500 19.500h.01"/></symbol>
+    <symbol id="i-megaphone" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round" d="M4 10v4a1 1 0 0 0 1 1h2l6 4V5L7 9H5a1 1 0 0 0-1 1zM17 9.500a3.500 3.500 0 0 1 0 5M19.500 7a7 7 0 0 1 0 10"/></symbol>
+    <symbol id="i-cart" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round" d="M4 5h2l2.200 10h9.300L19.500 8H7M9.500 19.500h.01M16.500 19.500h.01"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round" d="M12 3.500c.6 3.300 4.800 5.200 4.800 9.900a4.800 4.800 0 0 1-9.600 0c0-1.900.9-3.200 1.900-4 .2 1.400.9 2.300 1.900 2.600-.5-2.900-.1-5.900 1-8.500z"/></symbol>
   </svg>
 
   <div class="backdrop" aria-hidden="true"></div>
 
   <header class="top">
-    <a class="brand" href="/" aria-label="Combust, home">
-      <img src="/logo.svg" width="36" height="36" alt="">
-      <span id="site-name">Combust</span>
+    <a class="brand" href="/" aria-label="Loop, home">
+      <img src="/logo.svg" width="34" height="34" alt="">
+      <span id="site-name">Loop</span>
     </a>
     <div class="top-right">
       <button class="coin" id="coin" type="button" title="Copy the coin's address" hidden>
@@ -47,13 +51,13 @@
   <main>
     <section class="hero">
       <div class="hero-copy">
-        <p class="eyebrow"><span class="dot"></span><span id="eyebrow">Creator fee pool</span></p>
-        <p class="lead">Every callout burns <b id="pct">5%</b> of this.</p>
+        <p class="eyebrow"><span class="dot"></span><span id="eyebrow">Infinite Callout Flywheel</span></p>
+        <p class="lead">Every callout burns <b id="pct">5%</b> of this pool.</p>
         <h1 class="pool" id="pool" aria-live="polite"><span class="cur">$</span><span id="pool-int">0</span><span class="cents" id="pool-cents">.00</span></h1>
         <p class="pool-sub" id="pool-sub">Reading the pool&hellip;</p>
         <div class="nextcard">
           <div>
-            <span class="nextcard-label">Next strike</span>
+            <span class="nextcard-label">Next burn</span>
             <span class="nextcard-value" id="next">&mdash;</span>
           </div>
           <span class="nextcard-note" id="next-note">bought back and burned</span>
@@ -70,14 +74,13 @@
       <div class="dial-col">
         <div class="dial" id="dial" data-state="ready">
           <svg viewBox="0 0 320 320" role="img" aria-labelledby="dial-big dial-small">
-            <g id="ticks"></g>
             <circle class="dial-track" cx="160" cy="160" r="130"></circle>
             <circle class="dial-arc" id="arc" cx="160" cy="160" r="130" transform="rotate(-90 160 160)"></circle>
+            <g class="dial-rider"><circle cx="160" cy="30" r="13"></circle></g>
           </svg>
           <div class="dial-core">
-            <svg class="dial-flame"><use href="#i-flame"></use></svg>
             <div class="dial-big" id="dial-big">Ready</div>
-            <div class="dial-small" id="dial-small">The next callout strikes</div>
+            <div class="dial-small" id="dial-small">The next callout turns it</div>
             <div class="dial-step" id="dial-step" hidden></div>
           </div>
         </div>
@@ -100,7 +103,7 @@
         <span class="stat-sub" id="t-spent-sub">&nbsp;</span>
       </div>
       <div class="stat">
-        <span class="stat-label">Strikes</span>
+        <span class="stat-label">Burns</span>
         <span class="stat-value" id="t-strikes">0</span>
         <span class="stat-sub" id="t-strikes-sub">&nbsp;</span>
       </div>
@@ -112,7 +115,17 @@
     </section>
 
     <section class="how" id="how">
-      <h2>How it works</h2>
+      <h2>The Infinite Callout Flywheel</h2>
+      <p class="how-sub">Trading feeds the pool, callouts burn from it, and it goes round again.</p>
+      <ul class="wheel" aria-label="The loop">
+        <li>Trades pay creator fees</li>
+        <li class="go" aria-hidden="true"><svg class="ico"><use href="#i-next"></use></svg></li>
+        <li>Fees fill the pool</li>
+        <li class="go" aria-hidden="true"><svg class="ico"><use href="#i-next"></use></svg></li>
+        <li>A callout burns <span id="wheel-pct">5%</span> of it</li>
+        <li class="go" aria-hidden="true"><svg class="ico"><use href="#i-next"></use></svg></li>
+        <li class="again"><svg class="ico"><use href="#i-loop"></use></svg>Round again</li>
+      </ul>
       <ol class="steps">
         <li>
           <span class="step-n">01</span>
@@ -133,13 +146,13 @@
           <p>The coins from that buy are burned on-chain, gone from the supply for good. Every buy and burn is linked below.</p>
         </li>
       </ol>
-      <p class="rule" id="rule">Then that caller cools down for 2 minutes before a callout of theirs can strike again. Everyone else can strike right away.</p>
+      <p class="rule"><b>Why infinite.</b> Each burn takes <span id="rule-pct">5%</span> of what is left, so callouts can never empty the pool, and every trade tops it up. <span id="rule">After a burn, that caller cools down for 2 minutes before a callout of theirs counts again. Everyone else can go right away.</span></p>
     </section>
 
     <section class="feeds">
       <div class="panel">
         <div class="panel-head">
-          <h2>Strikes</h2>
+          <h2>Burns</h2>
           <span class="panel-count" id="strikes-count"></span>
         </div>
         <ul class="list" id="strikes"></ul>
@@ -156,7 +169,7 @@
 
   <footer class="foot">
     <p id="foot-wallet"></p>
-    <p>Combust is an independent tool. It is not affiliated with or endorsed by pump.fun. Nothing here is financial advice.</p>
+    <p><span id="foot-name">Loop</span> is an independent tool. It is not affiliated with or endorsed by pump.fun. Nothing here is financial advice.</p>
   </footer>
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>

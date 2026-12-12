@@ -2,7 +2,7 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "combust",
+      "name": "loop",
       "runtimeExecutable": "node",
       "runtimeArgs": ["--env-file-if-exists=.env", "server/index.ts"],
       "port": 8790

@@ -18,7 +18,7 @@ const uuid = () => {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 };
 
-export const DEMO_MINT = 'CombustDemoCoin111111111111111111111111pump';
+export const DEMO_MINT = 'LoopDemoCoin1111111111111111111111111111pump';
 const SOL_USD = 100;
 const DECIMALS = 6;
 /** Coins one SOL buys in the demo: a $420k coin at $100 a SOL. */
@@ -50,7 +50,7 @@ function post(p: Persona, createdAt: number): Callout {
   return {
     key: first ? p.calloutId : `${p.calloutId}/${uuid()}`, calloutId: p.calloutId, kind: first ? 'callout' : 'update',
     wallet: p.wallet, userId: p.userId, username: p.username, avatar: null, text: pick(LINES), likes: Math.round(rand(0, 40)),
-    followers: p.followers, createdAt, isDev: false, isGroup: false, lowQuality: false,
+    followers: p.followers, createdAt, isDev: false, isGroup: false, lowQuality: false, holder: true,
   };
 }
 
@@ -71,7 +71,7 @@ export class DemoSource implements Source {
     return this.posts;
   }
   async coin(): Promise<CoinInfo> {
-    return { name: 'Combust', symbol: 'COMBUST', image: null, marketCapUsd: 420_000 + Math.sin(Date.now() / 60_000) * 9_000, graduated: false };
+    return { name: 'Loop', symbol: 'LOOP', image: null, marketCapUsd: 420_000 + Math.sin(Date.now() / 60_000) * 9_000, graduated: false };
   }
   async solUsd() { return SOL_USD; }
 }
@@ -98,6 +98,7 @@ export class DemoChain implements Chain {
   async unclaimed() { this.accrue(); return this.waiting; }
   async balance() { return this.sol; }
   async supply() { return { amount: this.supplyNow, decimals: DECIMALS }; }
+  async holds() { return true; }
   private async land(onSigned: OnSigned, then: (sig: string) => void): Promise<Outcome> {
     const sig = fakeSig();
     onSigned(sig, 0);

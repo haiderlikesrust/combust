@@ -1,6 +1,6 @@
 // Every tunable lives here. Values come from .env; nothing secret is ever sent to the browser.
 //
-// Combust watches one pump.fun coin. Every callout on it is a strike: 5% of the creator fee pool buys the coin back
+// Loop watches one pump.fun coin. Every callout on it is a strike: 5% of the creator fee pool buys the coin back
 // and burns it. The caller then cools down for two minutes before a callout of theirs can strike again.
 const env = process.env;
 
@@ -45,7 +45,7 @@ export const cooldownLine = [
 const dataDir = str('DATA_DIR', 'data').replace(/[\\/]+$/, '') || '.';
 
 export const config = {
-  siteName: str('SITE_NAME', 'Combust'),
+  siteName: str('SITE_NAME', 'Loop'),
   /** The site's own X account; empty hides the link. */
   xUrl: str('X_URL'),
   port: num('PORT', 8790),
@@ -63,6 +63,13 @@ export const config = {
 
   rpcUrl: str('RPC_URL', 'https://api.mainnet-beta.solana.com'),
   pumpFrontendBase: str('PUMP_FRONTEND_BASE', 'https://frontend-api-v3.pump.fun'),
+  /** The backup for callouts while pump.fun's own feed refuses us. */
+  gmgnBase: str('GMGN_BASE', 'https://gmgn.ai'),
+  /**
+   * pump.fun's feed and gmgn refuse many datacenter addresses. With a proxy set (http://user:password@host:port,
+   * https:// or socks5://), those two reads go through it and nothing else does. It holds a password: never log it.
+   */
+  proxyUrl: str('PROXY_URL'),
   jupiterBase: str('JUPITER_BASE', 'https://api.jup.ag/swap/v1'),
   /** The coin's name, ticker and picture come from here. */
   jupiterTokensBase: str('JUPITER_TOKENS_BASE', 'https://api.jup.ag/tokens/v2'),
@@ -89,6 +96,20 @@ export const mode: Mode = str('DEMO') === 'true' || !config.mint
   ? 'demo'
   : config.secret && config.live ? 'live' : 'dry-run';
 
+/** What is wrong with a PROXY_URL, in words that never repeat it (it holds a password); null when it is usable. */
+export function proxyProblem(raw: string): string | null {
+  if (/^["']|["']$/.test(raw)) return 'has quotes around it: remove them';
+  if (/\s/.test(raw)) return 'has a space in it';
+  let u: URL;
+  try { u = new URL(raw); } catch { return 'is not a URL: use http://user:password@host:port'; }
+  if (!['http:', 'https:', 'socks5:', 'socks5h:'].includes(u.protocol)) return 'must start with http://, https:// or socks5://';
+  if (!u.hostname) return 'has no host: use http://user:password@host:port';
+  // A port must be written out, even the default one: proxies rarely listen on 80 or 443.
+  const host = raw.replace(/^[a-z0-9]+:\/\//i, '').split(/[/?#]/)[0]!.split('@').pop()!;
+  if (!/:\d{1,5}$/.test(host)) return 'has no port: use http://user:password@host:port';
+  return null;
+}
+
 /** Problems that must stop the server before it starts, each naming the setting. */
 export function checkSettings(): string[] {
   const bad: string[] = [];
@@ -104,5 +125,7 @@ export function checkSettings(): string[] {
   if (!(config.slippageBps >= 10 && config.slippageBps <= 3000)) bad.push('SLIPPAGE_BPS must be between 10 and 3000');
   if (!(config.pollMs >= 3000)) bad.push('POLL_SECONDS must be at least 3');
   if (!(config.reserveSol >= 0.005)) bad.push('SOL_RESERVE must be at least 0.005');
+  const proxy = config.proxyUrl ? proxyProblem(config.proxyUrl) : null;
+  if (proxy) bad.push(`PROXY_URL ${proxy}`);
   return bad;
 }
